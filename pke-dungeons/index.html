@@ -1,9 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PKE Dungeon Density Simulator — 50-Flag Radius</title>
 <style>
 :root{color-scheme:dark;--bg:#0e151d;--panel:#16232e;--line:#324555;--text:#e9f0f3;--muted:#a1b4c2;--teal:#54c8a9;--red:#f7787b;--gold:#edbc69}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,Segoe UI,sans-serif}button,input,select{font:inherit}button{border:1px solid #415d6d;border-radius:7px;color:var(--text);background:#273a48;padding:8px 10px;cursor:pointer}button:hover{border-color:var(--teal)}button.primary{background:#157b6a;border-color:#40bba5;font-weight:700}button.active{background:#80602b;border-color:var(--gold)}button:disabled{opacity:.45;cursor:default}h1{font-size:22px;margin:0}h2{font-size:15px;margin:0 0 9px}header{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}p{color:var(--muted);margin:4px 0}.tag{font-size:12px;color:var(--teal)}main{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:12px;padding:12px;max-width:1900px;margin:auto}.card{border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}.toolbar{padding:11px;display:flex;gap:7px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line)}.toolbar button{font-size:12px;padding:7px 9px}.mapbox{height:min(77vh,980px);min-height:580px;position:relative;background:#13252a;overflow:hidden}#map{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}.mapinfo{position:absolute;left:12px;top:12px;background:#10202de3;border:1px solid #3a5260;border-radius:8px;padding:8px 10px;font-size:12px;pointer-events:none}.help{padding:9px 12px;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}.side{display:flex;flex-direction:column;gap:12px}.section{padding:14px}.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.stat{background:#10202b;border-radius:8px;padding:9px 7px;border:1px solid var(--line)}.stat b{font-size:21px;display:block}.stat span{color:var(--muted);font-size:11px}.green{color:var(--teal)}.red{color:var(--red)}.rules{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 92px;gap:8px;align-items:end}.rule-metric{min-height:36px;border:1px solid var(--line);background:#10202b;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 4px;font-variant-numeric:tabular-nums;font-weight:750;font-size:16px;color:var(--muted)}.rule-metric.over{background:#381d28;border-color:#b6505b;color:#ff9299}.rule-metric.clear{color:var(--teal)}.rule-metric small{font-size:10px;font-weight:500;color:var(--muted);line-height:1.15}.rule-metric.over small{color:#ffc0c4}.rule-head{color:var(--muted);font-size:11px;line-height:1.2;align-self:end;padding-bottom:4px;text-align:center}.rule-note{font-size:11px;color:var(--muted);margin:8px 0 0}.field label{display:block;color:var(--muted);font-size:11px;margin:0 0 3px}.field input,.field select{width:100%;background:#10202b;border:1px solid #435a69;color:var(--text);padding:7px;border-radius:6px}.small{font-size:12px;color:var(--muted)}.separator{border-top:1px solid var(--line);margin:12px 0}.report{background:#0d1c26;border:1px solid var(--line);border-radius:7px;padding:9px;min-height:100px;max-height:200px;overflow:auto;white-space:pre-wrap;font-size:12px}.status{font-size:12px;color:var(--gold)}footer{padding:0 16px 20px;color:var(--muted);font-size:12px;max-width:1900px;margin:auto}@media(max-width:1000px){main{grid-template-columns:1fr}.side{display:grid;grid-template-columns:repeat(2,1fr)}.mapbox{height:65vh;min-height:450px}}@media(max-width:620px){.side{display:flex}.mapbox{height:60vh;min-height:370px}}
-</style></head><body><header><div><h1>PKE / Dungeon Density Lab</h1><p>50-flag-radius map · drag dungeons between flags · simulate proximity-based thinning</p></div><span class="tag">Standalone offline · No backend</span></header><main><section class="card"><div class="toolbar"><button id="natural">Natural</button><button id="cluster">Exploit cluster</button><button id="spread">Distributed doubles</button><button id="evenHigh" title="Dense, evenly dispersed dungeons over the entire map">Even-high</button><button id="donut" title="Dense outer ring with a clear center">Donut</button><button id="rings" title="Four separated concentric dungeon bands">Rings</button><button id="holes" title="High-density coverage with five large empty pockets">Even-high + holes</button><button id="clear">Clear</button><button id="move">Move: Off</button><button id="zoomIn">Zoom +</button><button id="zoomOut">Zoom −</button><button id="fit">Fit all</button><button id="pan">Pan: Off</button></div><div class="mapbox" id="mapbox"><canvas id="map" aria-label="Zoomable map of 7651 flag territories"></canvas><div class="mapinfo" id="mapinfo">7,651 flags · radius 50<br>Zoom with wheel · Drag to move a dungeon</div></div><div class="help">Click: +1 dungeon · Shift-click or right-click: −1 · Drag a dungeon to move it · Move mode: click source then destination · Pan mode or middle-mouse drag: move map · Wheel: zoom.</div></section><aside class="side"><section class="card section"><h2>Detection model</h2><div class="field"><label>Proximity method</label><select id="detectionMode"><option value="flag">Flag-based locations</option><option value="coordinate" selected>Coordinates only (flag overlay)</option></select></div><p class="small" id="modeHelp">Dungeons are assigned to flag centers. Density windows are centered on every flag.</p></section><section class="card section"><h2>World snapshot</h2><div class="stats"><div class="stat"><b id="total">0</b><span>Existing</span></div><div class="stat"><b id="kept" class="green">—</b><span>Would keep</span></div><div class="stat"><b id="removed" class="red">—</b><span>Would remove</span></div></div><p class="small" id="percent">Run cleanup preview for exact estimates.</p></section><section class="card section"><h2>Density thresholds</h2><p class="small">Radii use flag-center spacing as a visual distance unit in both modes. Coordinate mode ignores the flag grid for proximity calculations.</p><p class="rule-note">Red counts show how many scan windows exceed each limit <strong>before cleanup</strong>. Hover for peak observed dungeon count.</p><div class="rules" id="rules"></div><div class="separator"></div><div class="field"><label>Coordinate pair/triple preference radius (flag-spacing units)</label><input type="number" id="preservationRadius" min="0.05" max="20" step="0.05" value="1"></div><div class="field"><label id="capLabel">Maximum on the same flag</label><input type="number" id="sameCap" min="1" max="9" value="3"></div><p class="small">All values are adjustable illustrative limits; not probability-validated. The coordinate preference radius only affects removal priority; it never merges locations or blocks normalization.</p></section><section class="card section"><h2>Cleanup simulation</h2><div class="row"><button class="primary" id="simulate">Run dry run</button><button id="hide">Hide preview</button></div><div class="row" style="margin-top:9px"><button class="primary" id="apply" disabled>Apply cleanup to map</button><button id="undo" disabled>Undo cleanup</button></div><p class="status" id="status">Not simulated.</p><div class="separator"></div><div class="row"><button id="json" disabled>Export report</button><button id="csv" disabled>Deletion CSV</button></div><p class="small">Cleanup satisfies the configured density limits. It removes excess above the same-location cap first, then crowded singles, then reduces pairs/triples only when necessary. Original clusters are a preference, not an absolute exemption. Apply commits the preview; Undo restores the map.</p></section><section class="card section"><h2>Selected location: <span id="selected">None</span></h2><p id="detail" class="small">Choose any flag to see its count and coordinates.</p><div class="separator"></div><h2>Diagnostics</h2><div id="report" class="report">No forecast yet.</div></section></aside></main><footer>Model: 7,651 hexagonally packed flag locations, exactly 50 flag steps from the center. Displayed flag boundaries approximate the nearest-center clipping of overlapping circular territories. Flag mode scans flag-centered windows; coordinate mode scans dungeon-centered windows without flag snapping. Deterministic cleanup favors retaining pairs/triples, but can thin them if needed to satisfy density limits. This is a visual test environment, not a claim about PKE's underlying flag or dungeon geometry.</footer>
+</style></head><body><header><div><h1>PKE / Dungeon Density Lab</h1><p>50-flag-radius map · drag dungeons between flags · simulate proximity-based thinning</p></div><span class="tag">Standalone offline · No backend</span></header><main><section class="card"><div class="toolbar"><button id="natural">Natural</button><button id="cluster">Exploit cluster</button><button id="spread">Distributed doubles</button><button id="evenHigh" title="Dense, evenly dispersed dungeons over the entire map">Even-high</button><button id="donut" title="Dense outer ring with a clear center">Donut</button><button id="rings" title="Four separated concentric dungeon bands">Rings</button><button id="holes" title="High-density coverage with five large empty pockets">Even-high + holes</button><button id="clear">Clear</button><button id="move">Move: Off</button><button id="zoomIn">Zoom +</button><button id="zoomOut">Zoom −</button><button id="fit">Fit all</button><button id="pan">Pan: Off</button></div><div class="mapbox" id="mapbox"><canvas id="map" aria-label="Zoomable map of 7651 flag territories"></canvas><div class="mapinfo" id="mapinfo">7,651 flags · radius 50<br>Zoom with wheel · Drag to move a dungeon</div></div><div class="help">Click a grouped dungeon marker to inspect; click again to zoom into individual entrances · Click empty space: +1 dungeon · Shift-click or right-click: −1 · Drag a dungeon to move it · Move mode: click source then destination · Pan mode or middle-mouse drag: move map · Wheel: zoom.</div></section><aside class="side"><section class="card section"><h2>Detection model</h2><div class="field"><label>Proximity method</label><select id="detectionMode"><option value="flag">Flag-based locations</option><option value="coordinate" selected>Coordinates only (flag overlay)</option></select></div><p class="small" id="modeHelp">Dungeons are assigned to flag centers. Density windows are centered on every flag.</p></section><section class="card section"><h2>World snapshot</h2><div class="stats"><div class="stat"><b id="total">0</b><span>Existing</span></div><div class="stat"><b id="kept" class="green">—</b><span>Would keep</span></div><div class="stat"><b id="removed" class="red">—</b><span>Would remove</span></div></div><p class="small" id="percent">Run cleanup preview for exact estimates.</p></section><section class="card section"><h2>Density thresholds</h2><p class="small">Radii use flag-center spacing as a visual distance unit in both modes. Coordinate mode ignores the flag grid for proximity calculations.</p><p class="rule-note">Red counts show how many scan windows exceed each limit <strong>before cleanup</strong>. Hover for peak observed dungeon count.</p><div class="rules" id="rules"></div><div class="separator"></div><div class="field"><label>Coordinate cluster diameter (flag-spacing units; 2 = 1,150 m)</label><input type="number" id="preservationRadius" min="0.05" max="20" step="0.05" value="2"></div><div class="field"><label id="capLabel">Maximum on the same flag</label><input type="number" id="sameCap" min="1" max="9" value="3"></div><p class="small">All values are adjustable illustrative limits; not probability-validated. Coordinate mode groups nearby locations logically using complete-linkage (all pairs within the configured diameter). Records and positions are not merged.</p></section><section class="card section"><h2>Cleanup simulation</h2><div class="row"><button class="primary" id="simulate">Run dry run</button><button id="hide">Hide preview</button></div><div class="row" style="margin-top:9px"><button class="primary" id="apply" disabled>Apply cleanup to map</button><button id="undo" disabled>Undo cleanup</button></div><p class="status" id="status">Not simulated.</p><div class="separator"></div><div class="row"><button id="json" disabled>Export report</button><button id="csv" disabled>Deletion CSV</button></div><p class="small">Cleanup satisfies the configured density limits. It reduces oversized stacks, then favors turning triples into pairs before clearing surrounding singles. Existing pairs are favored over triples, but neither is exempt from required thinning. Original clusters are a preference, not an absolute exemption. Apply commits the preview; Undo restores the map.</p></section><section class="card section"><h2>Selected location: <span id="selected">None</span></h2><p id="detail" class="small">Choose any flag to see its count and coordinates.</p><div class="separator"></div><h2>Diagnostics</h2><div id="report" class="report">No forecast yet.</div></section></aside></main><footer>Model: 7,651 hexagonally packed flag locations, exactly 50 flag steps from the center. Displayed flag boundaries approximate the nearest-center clipping of overlapping circular territories. Flag mode scans flag-centered windows; coordinate mode scans dungeon-centered windows without flag snapping. Deterministic cleanup favors retaining pairs over triples, but can thin both if needed to satisfy density limits. This is a visual test environment, not a claim about PKE's underlying flag or dungeon geometry.</footer>
 <script>
-/* PKE density engine v4: same source embedded in HTML demo and used by Node CLI.
+/* PKE density engine v6: same source embedded in HTML demo and used by Node CLI.
    Input: locations [{x,y,count,id}], scanCenters [{x,y}] or omit for coordinate mode.
    Units: all coordinates and radii in same linear units. For GPS CLI, use an
    appropriate regional projection / great-circle implementation (see README).
@@ -12,6 +12,49 @@
 */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;root.PKEDensityEngine=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
+// Nearest-first complete-linkage clustering. EVERY pair across merged groups
+// must be within maxDistance. Uses a spatial hash so worldwide sparse points
+// do not require comparing every point with every other point.
+function clusterLocations(locations,maxDistance){
+ if(!(Number.isFinite(maxDistance)&&maxDistance>0))throw Error('Invalid cluster distance');
+ const pts=locations.map((p,i)=>({x:+p.x,y:+p.y,z:+p.z||0,count:Math.max(0,+p.count||0),id:p.id??String(i),index:i}));
+ const active=pts.filter(p=>p.count>0),n=pts.length,rr=maxDistance*maxDistance;
+ const cell=new Map(),edges=[];
+ function k(a,b,c){return a+','+b+','+c}
+ for(const p of active){
+  let ix=Math.floor(p.x/maxDistance),iy=Math.floor(p.y/maxDistance),iz=Math.floor(p.z/maxDistance);
+  for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++)for(const q of cell.get(k(ix+x,iy+y,iz+z))||[]){
+   const d2=(p.x-q.x)**2+(p.y-q.y)**2+(p.z-q.z)**2;
+   if(d2<=rr+1e-9)edges.push({a:p.index,b:q.index,d2});
+  }
+  const key=k(ix,iy,iz);if(!cell.has(key))cell.set(key,[]);cell.get(key).push(p);
+ }
+ // Geographical ordering handles equal-distance ties without depending on
+ // the CSV row order. Exact co-located ties use stable ids as a final fallback.
+ const pointKey=i=>[pts[i].x,pts[i].y,pts[i].z,String(pts[i].id)];
+ function comparePoints(a,b){const A=pointKey(a),B=pointKey(b);for(let j=0;j<4;j++){if(A[j]<B[j])return -1;if(A[j]>B[j])return 1}return a-b}
+ edges.sort((u,v)=>u.d2-v.d2||comparePoints(Math.min(u.a,u.b),Math.min(v.a,v.b))||comparePoints(Math.max(u.a,u.b),Math.max(v.a,v.b)));
+ const parent=Array.from({length:n},(_,i)=>i),members=pts.map((_,i)=>[i]);
+ function root(i){while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i]}return i}
+ for(const e of edges){let a=root(e.a),b=root(e.b);if(a===b)continue;
+  let compatible=true;
+  outer:for(const i of members[a])for(const j of members[b]){
+   const p=pts[i],q=pts[j];if((p.x-q.x)**2+(p.y-q.y)**2+(p.z-q.z)**2>rr+1e-9){compatible=false;break outer}
+  }
+  if(!compatible)continue;
+  // Merge smaller membership list into larger; geometric tie-breaker.
+  if(members[a].length<members[b].length||(members[a].length===members[b].length&&comparePoints(members[a][0],members[b][0])>0))[a,b]=[b,a];
+  parent[b]=a;members[a].push(...members[b]);members[b]=[];
+ }
+ const groups=[];
+ for(let i=0;i<n;i++)if(pts[i].count>0&&root(i)===i){
+  const ids=members[i].sort(comparePoints),count=ids.reduce((sum,j)=>sum+pts[j].count,0);
+  const centroid={x:ids.reduce((sum,j)=>sum+pts[j].x*pts[j].count,0)/count,y:ids.reduce((sum,j)=>sum+pts[j].y*pts[j].count,0)/count,z:ids.reduce((sum,j)=>sum+pts[j].z*pts[j].count,0)/count};
+  groups.push({members:ids,count,centroid});
+ }
+ groups.sort((a,b)=>a.centroid.x-b.centroid.x||a.centroid.y-b.centroid.y||a.centroid.z-b.centroid.z||comparePoints(a.members[0],b.members[0]));
+ return groups;
+}
 function run(input){
  const loc=input.locations.map((p,i)=>({x:+p.x,y:+p.y,z:+p.z||0,count:+p.count,id:p.id??String(i)}));
  const centers=(input.mode==='flag'?input.scanCenters:loc) || loc;
@@ -43,21 +86,17 @@ function run(input){
    for(const i of members)affected[i].push(wi);
   }
  });
- const isolatedBuckets=bucketIndex(isolateRadius), crowdBuckets=bucketIndex(crowdRadius), preserveBuckets=bucketIndex(preserveRadius);
+ const isolatedBuckets=bucketIndex(isolateRadius), crowdBuckets=bucketIndex(crowdRadius);
  const spacingHorizon=Math.max(crowdRadius,...rules.map(r=>r.r));
  const nearestBuckets=bucketIndex(spacingHorizon);
  // For coordinate mode, nearby entrances confer a soft preference for 2–3
  // dungeon neighborhoods. They remain distinct records and are counted fully.
  // A location in a neighborhood of 4+ is crowded, NOT a protected triple.
- const localOriginalCounts=loc.map((p,i)=>{
-   if(orig[i]===0)return 0;
-   const bx=Math.floor(p.x/preserveRadius),by=Math.floor(p.y/preserveRadius),bz=Math.floor(p.z/preserveRadius);
-   let n=0;
-   for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++)for(const j of preserveBuckets.get(`${bx+dx},${by+dy},${bz+dz}`)||[]){
-     if((p.x-loc[j].x)**2+(p.y-loc[j].y)**2+(p.z-loc[j].z)**2<=preserveRadius*preserveRadius+1e-9)n+=orig[j];
-   }
-   return n;
- });
+ // Original groups are immutable metrics; live groups are rebuilt when
+ // emptied positions change the complete-linkage partition.
+ const originalGroups=input.mode==='flag'?[]:clusterLocations(loc,preserveRadius);
+ const originalGroupSize=Array(N).fill(0);
+ for(const g of originalGroups)for(const i of g.members)originalGroupSize[i]=g.count;
  const initiallyIsolated=loc.map((p,i)=>{
   if(orig[i]!==1)return false;
   const bx=Math.floor(p.x/isolateRadius),by=Math.floor(p.y/isolateRadius),bz=Math.floor(p.z/isolateRadius);
@@ -74,6 +113,12 @@ function run(input){
   }
   return found.sort((a,b)=>a[1]-b[1]);
  });
+ let clusterGroups=[],clusterByIndex=Array(N).fill(-1);
+ function refreshClusters(){
+  clusterGroups=clusterLocations(loc.map((p,i)=>({...p,count:live[i]})),preserveRadius);
+  clusterByIndex.fill(-1);clusterGroups.forEach((g,k)=>g.members.forEach(i=>clusterByIndex[i]=k));
+ }
+ if(input.mode!=='flag')refreshClusters();
  const originallyCrowded=loc.map((p,i)=>{
   if(orig[i]===0)return false;
   const bx=Math.floor(p.x/crowdRadius),by=Math.floor(p.y/crowdRadius),bz=Math.floor(p.z/crowdRadius);
@@ -81,7 +126,10 @@ function run(input){
    if(j!==i&&(p.x-loc[j].x)**2+(p.y-loc[j].y)**2+(p.z-loc[j].z)**2<=crowdRadius*crowdRadius+1e-9)return true;
   }return false;
  });
- let violations=windows.filter(w=>w.total>w.cap).length+live.filter(n=>n>same).length;
+ // Coordinate clusters at <= preservationRadius have the same cap as
+ // flag locations, but retain independent dungeon positions in the export.
+ let clusterViolations=()=>input.mode==='flag'?0:clusterGroups.filter(g=>g.count>same).length;
+ let violations=windows.filter(w=>w.total>w.cap).length+live.filter(n=>n>same).length+clusterViolations();
  const initialViolations=violations;
  const changes=[];
  const maxIter=orig.reduce((a,b)=>a+b,0);
@@ -92,18 +140,28 @@ function run(input){
    const stackExcess=live[i]>same;
    let hits=0, micro=0, macro=0;
    for(const wi of affected[i]){const w=windows[wi];if(w.total<=w.cap)continue;hits++;if(rules[w.k].r<=10)micro+=1;else macro+=1;}
-   if(!stackExcess&&!hits)continue;
-   // A strict priority tier means hard normalization wins over preferences.
-   // Above cap -> singles in crowded regions -> other singles -> original
-   // pairs/triples, with final dungeon at a multi-location last.
-   // Absolute cap always takes precedence. Otherwise prefer trimming crowded
-   // singles, then unpaired singles, then original pairs/triples. A dungeon
-   // that is part of a nearby 2–3 cluster receives the same soft preference
-   // as a co-located pair; it can still be removed to meet the limits.
-   const softPair= input.mode!=='flag' && localOriginalCounts[i]>=2 && localOriginalCounts[i]<=3;
-   const veryCrowded=localOriginalCounts[i]>=4;
-   const tier=stackExcess?6:orig[i]===1?
-     (veryCrowded?5:softPair?2:originallyCrowded[i]?4:3):live[i]>1?2:1;
+   const groupExcess=input.mode!=='flag'&&clusterByIndex[i]>=0&&clusterGroups[clusterByIndex[i]].count>same;
+   if(!stackExcess&&!hits&&!groupExcess)continue;
+   // Preservation is a preference, never a block on meeting density caps.
+   // 4+ -> 3 -> 2 is favored over wiping independent singles; 2 -> 1
+   // is strongly discouraged until all less destructive options are gone.
+   // In coordinate mode these are nearby *live* dungeon counts, not fixed
+   // group membership. A three-dungeon pocket loses its third dungeon
+   // preference once it has been reduced to two.
+   // Count the current *complete-linkage* cluster, not all independent
+   // neighbors of this point. This avoids transitive chains being protected.
+   const grouped=input.mode!=='flag'&&clusterByIndex[i]>=0;
+   const liveNeighborhood=grouped?clusterGroups[clusterByIndex[i]].count:live[i];
+   let tier;
+   if(stackExcess) tier=9;
+   else if(live[i]>=3) tier=8;
+   else if(grouped&&liveNeighborhood>same) tier=8; // nearby 4+ dungeons
+   else if(grouped&&liveNeighborhood===3) tier=7; // favor triple -> pair
+   else if(live[i]===2) tier=2;
+   else if(orig[i]>1) tier=1;
+   else if(grouped&&liveNeighborhood===2) tier=2;
+   else if(originallyCrowded[i]) tier=5;
+   else tier=4;
    const nearest=shortNeighborLists[i].find(([j])=>live[j]>0)?.[1]??Infinity;
    const score=micro*8+macro+hits*.01;
    if(tier>bestTier||(tier===bestTier&&(nearest<bestNearest-1e-9||(Math.abs(nearest-bestNearest)<1e-9||(!Number.isFinite(nearest)&&!Number.isFinite(bestNearest)))&&(score>bestScore+1e-9||(Math.abs(score-bestScore)<1e-9&&(best===-1||String(loc[i].id)<String(loc[best].id))))))){
@@ -111,8 +169,14 @@ function run(input){
    }
   }
   if(best<0)break;
+  const oldClusterViolations=clusterViolations();
   if(live[best]===same+1)violations--;
   live[best]--;removed[best]++;changes.push(best);
+  if(input.mode!=='flag'){
+    if(live[best]===0)refreshClusters();
+    else clusterGroups[clusterByIndex[best]].count--;
+    violations+=clusterViolations()-oldClusterViolations;
+  }
   for(const wi of affected[best]){const w=windows[wi];if(w.total===w.cap+1)violations--;w.total--;}
  }
  const total=orig.reduce((a,b)=>a+b,0),deleted=changes.length;
@@ -120,14 +184,19 @@ function run(input){
  return {mode:input.mode||'coordinate',total,kept:total-deleted,deleted,initialViolations,remainingViolations:violations,
   initialWindowsByRule:byRule,maxObservedByRule:maxObserved,remainingWindowsByRule:rules.map((_,k)=>windows.filter(w=>w.k===k&&w.total>w.cap).length),affected:removed.filter(Boolean).length,locationsEmptied:orig.filter((n,i)=>n>0&&live[i]===0).length,
   isolatedSingles:initiallyIsolated.filter(Boolean).length,isolatedSinglesRemoved:initiallyIsolated.filter((v,i)=>v&&removed[i]>0).length,
+  originalPairsPreserved:orig.filter((n,i)=>n===2&&live[i]===2).length,
+  originalTriplesReducedToPairs:orig.filter((n,i)=>n===3&&live[i]===2).length,
+  originalTriplesRetained:orig.filter((n,i)=>n===3&&live[i]===3).length,
+  survivingDoubleLocations:live.filter(n=>n===2).length,
+  survivingTripleLocations:live.filter(n=>n===3).length,
   originalPairsTriples:initiallyGrouped,originalPairsTriplesReduced:orig.filter((n,i)=>n>=2&&n<=3&&removed[i]>0).length,
   originalPairsTriplesEmptied:orig.filter((n,i)=>n>=2&&n<=3&&live[i]===0).length,
   original:orig,live,changes:removed,steps:changes,
-  nearbyPairsTriples:input.mode==='flag'?0:orig.filter((n,i)=>n===1&&localOriginalCounts[i]>=2&&localOriginalCounts[i]<=3).length,
-  nearbyPairsTriplesReduced:input.mode==='flag'?0:orig.filter((n,i)=>n===1&&localOriginalCounts[i]>=2&&localOriginalCounts[i]<=3&&removed[i]>0).length,
+  initialClusterCount:originalGroups.length,finalClusterCount:clusterGroups.length, nearbyPairsTriples:input.mode==='flag'?0:orig.filter((n,i)=>n===1&&originalGroupSize[i]>=2&&originalGroupSize[i]<=3).length,
+  nearbyPairsTriplesReduced:input.mode==='flag'?0:orig.filter((n,i)=>n===1&&originalGroupSize[i]>=2&&originalGroupSize[i]<=3&&removed[i]>0).length,
   config:{mode:input.mode||'coordinate',same,rules,preservationRadius:preserveRadius,isolationRadius:isolateRadius,crowdingRadius:crowdRadius,distanceUnit:unit}};
 }
-return {run};
+return {run,clusterLocations};
 });
 
 </script>
@@ -136,14 +205,14 @@ return {run};
 const R=50, SQ3=Math.sqrt(3), coords=[], index=new Map(), counts=new Int16Array(1+3*R*(R+1));
 function key(q,r){return q+','+r}function add(q,r){let id=coords.length,x=q+r/2,y=r*SQ3/2;coords.push({id,q,r,x,y});index.set(key(q,r),id)}
 for(let r=-R;r<=R;r++)for(let q=Math.max(-R,-r-R);q<=Math.min(R,-r+R);q++)add(q,r);
-const N=coords.length, canvas=document.getElementById('map'),ctx=canvas.getContext('2d'),box=document.getElementById('mapbox');let cw=800,ch=600,dpr=1,zoom=7,ox=400,oy=300,sel=-1,detectionMode="coordinate",freePoints=[],nextPointId=1,moveMode=false,panMode=false,moveSource=-1,forecast=null,undoSnapshot=null,drag=null,needsDraw=false;
+const N=coords.length, canvas=document.getElementById('map'),ctx=canvas.getContext('2d'),box=document.getElementById('mapbox');let cw=800,ch=600,dpr=1,zoom=7,ox=400,oy=300,sel=-1,detectionMode="coordinate",freePoints=[],nextPointId=1,moveMode=false,panMode=false,moveSource=-1,forecast=null,undoSnapshot=null,drag=null,needsDraw=false,clusterCache=null,clusterInspect=null;
 const ruleDefaults=[[1,3],[5,4],[10,5],[25,10],[50,20]];
 const ruleHost=document.getElementById('rules');ruleHost.innerHTML='<div class="rule-head">Search radius</div><div class="rule-head">Allowed</div><div class="rule-head">Violations<br>(before)</div>';ruleDefaults.forEach(([radius,cap],i)=>{let a=document.createElement('div');a.className='field';a.innerHTML=`<label>Radius ${i+1} (flags)</label><input id="rad${i}" type="number" min="0.5" max="100" step="0.5" value="${radius}">`;let b=document.createElement('div');b.className='field';b.innerHTML=`<label>Maximum dungeons</label><input id="cap${i}" type="number" min="1" max="1000" value="${cap}">`;const c=document.createElement('div');c.className='rule-metric';c.id=`viol${i}`;c.textContent='—';c.title='Run dry run to calculate density violations.';c.setAttribute('aria-label',`Violating windows before cleanup for radius ${i+1}: not simulated`);ruleHost.append(a,b,c)});
-function cfg(){return{mode:detectionMode,same:Math.max(1,+document.getElementById('sameCap').value||3),preservationRadius:Math.max(.05,+document.getElementById('preservationRadius').value||1),rules:ruleDefaults.map((_,i)=>({r:Math.max(.1,+document.getElementById('rad'+i).value||1),cap:Math.max(1,+document.getElementById('cap'+i).value||1)}))}}
+function cfg(){return{mode:detectionMode,same:Math.max(1,+document.getElementById('sameCap').value||3),preservationRadius:Math.max(.05,+document.getElementById('preservationRadius').value||2),rules:ruleDefaults.map((_,i)=>({r:Math.max(.1,+document.getElementById('rad'+i).value||1),cap:Math.max(1,+document.getElementById('cap'+i).value||1)}))}}
 function renderRuleMetrics(f){ruleDefaults.forEach((_,i)=>{const el=document.getElementById('viol'+i);const before=f?.initialWindowsByRule?.[i];const after=f?.remainingWindowsByRule?.[i];const peak=f?.maxObservedByRule?.[i];const limit=f?.config?.rules?.[i]?.cap;el.classList.toggle('over',Number.isFinite(before)&&before>0);el.classList.toggle('clear',before===0);if(!Number.isFinite(before)){el.textContent='—';el.title='Run dry run to calculate density violations.';el.setAttribute('aria-label',`Violating windows before cleanup at radius ${i+1}: not simulated`);return}el.innerHTML=`<span>${before.toLocaleString()}</span><small>${before>0?`after: ${after.toLocaleString()}`:'within limit'}</small>`;el.title=`Before: ${before.toLocaleString()} violating scan windows; after: ${after.toLocaleString()}; peak observed ${peak} dungeons; allowed ${limit}.`;el.setAttribute('aria-label',`Radius ${i+1}: ${before} violating windows before cleanup, ${after} after, peak ${peak}, limit ${limit}`)})}
-function invalidate(){renderRuleMetrics(null);forecast=null;document.getElementById('apply').disabled=true;document.getElementById('kept').textContent='—';document.getElementById('removed').textContent='—';document.getElementById('percent').textContent='Re-run dry run for updated results.';document.getElementById('report').textContent='Not simulated with current map/settings.';document.getElementById('status').textContent='Preview out of date.';document.getElementById('json').disabled=true;document.getElementById('csv').disabled=true;schedule()}
+function invalidate(){clusterCache=null;clusterInspect=null;renderRuleMetrics(null);forecast=null;document.getElementById('apply').disabled=true;document.getElementById('kept').textContent='—';document.getElementById('removed').textContent='—';document.getElementById('percent').textContent='Re-run dry run for updated results.';document.getElementById('report').textContent='Not simulated with current map/settings.';document.getElementById('status').textContent='Preview out of date.';document.getElementById('json').disabled=true;document.getElementById('csv').disabled=true;schedule()}
 for(let i=0;i<ruleDefaults.length;i++)for(const prefix of ['rad','cap'])document.getElementById(prefix+i).addEventListener('input',invalidate);document.getElementById('sameCap').addEventListener('input',invalidate);document.getElementById('preservationRadius').addEventListener('input',invalidate);
-const modeInput=document.getElementById('detectionMode');modeInput.addEventListener('change',()=>{const next=modeInput.value;if(next===detectionMode)return;if(next==='coordinate'){freePoints=coords.flatMap((f,i)=>counts[i]>0?[{id:nextPointId++,x:f.x,y:f.y,count:counts[i]}]:[])}else{counts.fill(0);for(const p of freePoints){const i=nearestAtWorld(p.x,p.y);if(i>=0)counts[i]=Math.min(99,counts[i]+p.count)}}detectionMode=next;sel=-1;moveSource=-1;undoSnapshot=null;document.getElementById('undo').disabled=true;document.getElementById('modeHelp').textContent=next==='flag'?'Dungeons are assigned to flag centers. Density windows are centered on every flag.':'Dungeons have free X/Y positions. Density windows are centered on dungeon locations only; the hexagons are purely visual.';document.getElementById('capLabel').textContent=next==='flag'?'Maximum on the same flag':'Maximum at one coordinate';invalidate();selectedDetails()});
+const modeInput=document.getElementById('detectionMode');modeInput.value=detectionMode;document.getElementById('modeHelp').textContent='Dungeon X/Y coordinates determine density and complete-linkage clusters; flag hexagons are visual only.';document.getElementById('capLabel').textContent='Maximum in a logical coordinate cluster';modeInput.addEventListener('change',()=>{const next=modeInput.value;if(next===detectionMode)return;if(next==='coordinate'){freePoints=coords.flatMap((f,i)=>counts[i]>0?[{id:nextPointId++,x:f.x,y:f.y,count:counts[i]}]:[])}else{counts.fill(0);for(const p of freePoints){const i=nearestAtWorld(p.x,p.y);if(i>=0)counts[i]=Math.min(99,counts[i]+p.count)}}detectionMode=next;sel=-1;moveSource=-1;undoSnapshot=null;document.getElementById('undo').disabled=true;document.getElementById('modeHelp').textContent=next==='flag'?'Dungeons are assigned to flag centers. Density windows are centered on every flag.':'Dungeons have free X/Y positions. Density windows are centered on dungeon locations only; the hexagons are purely visual.';document.getElementById('capLabel').textContent=next==='flag'?'Maximum on the same flag':'Maximum in a logical coordinate cluster';invalidate();selectedDetails()});
 function resize(){dpr=Math.min(window.devicePixelRatio||1,2);cw=box.clientWidth;ch=box.clientHeight;canvas.width=Math.round(cw*dpr);canvas.height=Math.round(ch*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);schedule()}
 function fit(){zoom=Math.min((cw-45)/103,(ch-45)/(SQ3*R+2));ox=cw/2;oy=ch/2;schedule()}
 function screen(p){return{x:ox+p.x*zoom,y:oy+p.y*zoom}}function world(x,y){return{x:(x-ox)/zoom,y:(y-oy)/zoom}}
@@ -154,9 +223,71 @@ function nearPoint(x,y,tolerance=.44){let best=-1,d2=tolerance*tolerance;for(let
 function locationAt(px,py){if(detectionMode==='flag')return flagAt(px,py);const p=world(px,py);return nearPoint(p.x,p.y,Math.max(.38,7/zoom))}
 function point(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
 const hex=Array.from({length:6},(_,i)=>({x:Math.cos(Math.PI/6+i*Math.PI/3)/SQ3,y:Math.sin(Math.PI/6+i*Math.PI/3)/SQ3}));
+const CLUSTER_EXPAND_ZOOM=22;
+function logicalClusters(){
+ if(detectionMode!=='coordinate')return [];
+ if(!clusterCache){
+  const radius=cfg().preservationRadius;
+  clusterCache=PKEDensityEngine.clusterLocations(freePoints,radius).map(g=>({
+    ...g,x:g.centroid.x,y:g.centroid.y,
+    proposed:g.members.reduce((n,i)=>n+(forecast?.changes?.[i]||0),0)
+  }));
+ }
+ return clusterCache;
+}
+function clusterMarkerAt(px,py){
+ if(detectionMode!=='coordinate'||zoom>=CLUSTER_EXPAND_ZOOM)return null;
+ let best=null,dd=16*16;
+ for(const c of logicalClusters()){
+  const x=ox+c.x*zoom,y=oy+c.y*zoom,d2=(x-px)**2+(y-py)**2;
+  if(d2<=dd){dd=d2;best=c}
+ }
+ return best;
+}
+function inspectCluster(cluster){
+ if(!cluster)return;
+ clusterInspect=cluster;
+ const title=document.getElementById('selected'),detail=document.getElementById('detail');
+ title.textContent='Cluster of '+cluster.count;
+ detail.textContent=`${cluster.members.length} distinct coordinate records · ${cluster.count} dungeons · ${cluster.proposed} proposed deletions · maximum pairwise diameter ${ (cfg().preservationRadius*575).toFixed(0) } m. Click again to zoom into its members.`;
+}
+function expandCluster(cluster){
+ if(!cluster)return;
+ // Zoom toward the selected group's true centroid, without changing data.
+ const before=screen(cluster);zoom=Math.max(CLUSTER_EXPAND_ZOOM+9,zoom*2.1);
+ zoom=Math.min(72,zoom);ox=before.x-cluster.x*zoom;oy=before.y-cluster.y*zoom;
+ clusterInspect=null;schedule();
+}
 function paint(){needsDraw=false;ctx.clearRect(0,0,cw,ch);ctx.fillStyle='#152831';ctx.fillRect(0,0,cw,ch);let minX=(-ox)/zoom,maxX=(cw-ox)/zoom,minY=(-oy)/zoom,maxY=(ch-oy)/zoom;const showEmpty=zoom>=3.4;const showLabels=zoom>=10;let drawn=0;
 for(let i=0;i<N;i++){let f=coords[i];if(f.x<minX-1||f.x>maxX+1||f.y<minY-1||f.y>maxY+1)continue;let n=detectionMode==='flag'?counts[i]:0,del=detectionMode==='flag'&&forecast?forecast.changes[i]:0;if(!showEmpty&&!n&&(detectionMode==='coordinate'||i!==sel))continue;let x=ox+f.x*zoom,y=oy+f.y*zoom;ctx.beginPath();for(let k=0;k<6;k++){let px=x+hex[k].x*zoom,py=y+hex[k].y*zoom;if(k===0)ctx.moveTo(px,py);else ctx.lineTo(px,py)}ctx.closePath();ctx.fillStyle=del?'#9c4c54':n?'#287b75':i===sel?'#47646c':'#25453f';ctx.fill();if(zoom>=3.2){ctx.strokeStyle=i===sel?'#f4d690':'#72968e';ctx.lineWidth=i===sel?1.8:.6;ctx.stroke()}if(n){if(showLabels){ctx.fillStyle='#fdf6db';ctx.font=`bold ${Math.max(10,Math.min(18,zoom*.55))}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(del?`${n}−${del}`:String(n),x,y)}else{ctx.beginPath();ctx.arc(x,y,Math.max(2,Math.min(5,zoom*.35)),0,Math.PI*2);ctx.fillStyle=del?'#ff9c9c':'#f4d080';ctx.fill()}}if(detectionMode==='flag'&&(i===sel||i===moveSource)){ctx.beginPath();ctx.arc(x,y,Math.max(4,zoom*.6),0,Math.PI*2);ctx.strokeStyle=i===moveSource?'#f4c36f':'#d8fff2';ctx.lineWidth=2.2;ctx.stroke()}drawn++}
-if(detectionMode==='coordinate'){for(let i=0;i<freePoints.length;i++){const p=freePoints[i],x=ox+p.x*zoom,y=oy+p.y*zoom;if(x< -12||x>cw+12||y< -12||y>ch+12)continue;const del=forecast?forecast.changes[i]:0;ctx.beginPath();ctx.arc(x,y,Math.max(4,Math.min(11,zoom*.34)),0,Math.PI*2);ctx.fillStyle=del?'#c45d65':'#258c82';ctx.fill();ctx.strokeStyle=i===sel?'#ffe0a0':'#e4fff6';ctx.lineWidth=i===sel?2.5:1;ctx.stroke();if(zoom>=7||p.count>1){ctx.fillStyle='#fff8e4';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(del?`${p.count}−${del}`:String(p.count),x,y)}}}
+if(detectionMode==='coordinate'){
+ if(zoom<CLUSTER_EXPAND_ZOOM){
+  // Rendering only: these are the SAME logical groups used by the engine.
+  for(const g of logicalClusters()){
+   const x=ox+g.x*zoom,y=oy+g.y*zoom;if(x< -18||x>cw+18||y< -18||y>ch+18)continue;
+   const radius=g.count>=4?13:g.count>=2?11:8;
+   ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);
+   ctx.fillStyle=g.proposed>0?'#ad505a':g.count>=4?'#b58a3d':g.count>=2?'#258c82':'#258c82';ctx.fill();
+   ctx.strokeStyle=g===clusterInspect?'#ffe19a':g.count>=4?'#f2bf72':'#e5fff5';ctx.lineWidth=g===clusterInspect?3:1.25;ctx.stroke();
+   ctx.fillStyle='#fff8e4';ctx.font=`bold ${g.count>99?10:12}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.fillText(String(g.count),x,y+0.5);
+   if(g.proposed>0){ctx.beginPath();ctx.arc(x+radius*.77,y-radius*.77,3,0,Math.PI*2);ctx.fillStyle='#ff9c9c';ctx.fill()}
+  }
+ }else{
+  // At close zoom draw actual entrance coordinates. Co-located exported
+  // counts fan out visually, but never alter the stored positions.
+  for(let i=0;i<freePoints.length;i++){
+   const p=freePoints[i],x=ox+p.x*zoom,y=oy+p.y*zoom;if(x< -20||x>cw+20||y< -20||y>ch+20)continue;
+   const del=forecast?forecast.changes[i]:0,drawCount=Math.min(p.count,12);
+   for(let j=0;j<drawCount;j++){
+    const angle=j*Math.PI*2/drawCount,dist=drawCount===1?0:Math.min(9,zoom*.12),xx=x+dist*Math.cos(angle),yy=y+dist*Math.sin(angle);
+    ctx.beginPath();ctx.arc(xx,yy,Math.max(4,Math.min(7,zoom*.14)),0,Math.PI*2);
+    ctx.fillStyle=del?'#c45d65':'#258c82';ctx.fill();ctx.strokeStyle=i===sel?'#ffe0a0':'#e4fff6';ctx.lineWidth=i===sel?2.5:1;ctx.stroke();
+   }
+   if(p.count>12){ctx.fillStyle='#fff8e4';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText('×'+p.count,x,y-12)}
+  }
+ }
+}
 if(drag?.kind==='move'&&drag.moving){ctx.beginPath();ctx.arc(drag.x,drag.y,Math.max(5,zoom*.4),0,Math.PI*2);ctx.fillStyle='#f4c36f';ctx.fill();ctx.strokeStyle='white';ctx.stroke()}
 document.getElementById('mapinfo').textContent=`${N.toLocaleString()} flags · radius 50 · zoom ${zoom.toFixed(1)} px/flag\n${detectionMode==='flag'?counts.reduce((a,b)=>a+b,0):freePoints.reduce((a,p)=>a+p.count,0)} dungeons · ${drawn.toLocaleString()} flags visible`;document.getElementById('mapinfo').style.whiteSpace='pre-line'}
 function schedule(){if(needsDraw)return;needsDraw=true;requestAnimationFrame(paint)}
@@ -165,9 +296,9 @@ function clearUndo(){undoSnapshot=null;document.getElementById('undo').disabled=
 function change(i,delta,at){if(detectionMode==='flag'){if(i<0)return;clearUndo();counts[i]=Math.max(0,Math.min(9,counts[i]+delta));sel=i}else{clearUndo();if(i<0){if(delta<=0||!at)return;i=freePoints.push({id:nextPointId++,x:at.x,y:at.y,count:1})-1}else{freePoints[i].count=Math.max(0,Math.min(9,freePoints[i].count+delta));if(freePoints[i].count===0){freePoints.splice(i,1);i=-1}}sel=i}invalidate();selectedDetails()}
 function transfer(a,b,at){if(a<0)return;if(detectionMode==='flag'){if(b<0||a===b||counts[a]<=0||counts[b]>=9)return;clearUndo();counts[a]--;counts[b]++;sel=b}else{if(!at||!freePoints[a])return;clearUndo();const src=freePoints[a];src.count--;if(b>=0&&b!==a&&freePoints[b])freePoints[b].count=Math.min(9,freePoints[b].count+1);else if(b!==a){freePoints.push({id:nextPointId++,x:at.x,y:at.y,count:1})}else{src.count++;src.x=at.x;src.y=at.y}if(src.count<=0)freePoints.splice(a,1);sel=-1}invalidate();selectedDetails()}
 function clickAt(i,shift,at){if(moveMode){if(moveSource<0){if(i>=0&&(detectionMode==='flag'?counts[i]>0:freePoints[i]?.count>0))moveSource=i;else sel=i}else{transfer(moveSource,i,at);moveSource=-1}selectedDetails();schedule();return}change(i,shift?-1:1,at)}
-canvas.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==1)return;const p=point(e),i=locationAt(p.x,p.y),occupied=i>=0&&(detectionMode==='flag'?counts[i]>0:freePoints[i]?.count>0),kind=(e.button===1||panMode||e.altKey||e.ctrlKey)?'pan':(occupied?'move':'click');drag={id:e.pointerId,kind,source:i,sx:p.x,sy:p.y,x:p.x,y:p.y,moving:false,shift:e.shiftKey,oldOx:ox,oldOy:oy};canvas.setPointerCapture(e.pointerId);e.preventDefault()});
+canvas.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==1)return;const p=point(e),g=(!panMode&&e.button===0)?clusterMarkerAt(p.x,p.y):null,i=g?-1:locationAt(p.x,p.y),occupied=i>=0&&(detectionMode==='flag'?counts[i]>0:freePoints[i]?.count>0),kind=(e.button===1||panMode||e.altKey||e.ctrlKey)?'pan':g?'cluster':(occupied?'move':'click');drag={id:e.pointerId,kind,group:g,source:i,sx:p.x,sy:p.y,x:p.x,y:p.y,moving:false,shift:e.shiftKey,oldOx:ox,oldOy:oy};canvas.setPointerCapture(e.pointerId);e.preventDefault()});
 canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;let p=point(e);drag.x=p.x;drag.y=p.y;if(Math.hypot(p.x-drag.sx,p.y-drag.sy)>5)drag.moving=true;if(drag.kind==='pan'&&drag.moving){ox=drag.oldOx+p.x-drag.sx;oy=drag.oldOy+p.y-drag.sy}schedule()});
-canvas.addEventListener('pointerup',e=>{if(!drag||drag.id!==e.pointerId)return;const d=drag,p=point(e),at=world(p.x,p.y);drag=null;if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);if(d.kind==='pan'){schedule();return}if(d.kind==='move'&&d.moving){moveSource=-1;transfer(d.source,locationAt(p.x,p.y),at)}else if(!d.moving)clickAt(d.source,d.shift,at);schedule();e.preventDefault()});canvas.addEventListener('pointercancel',()=>{drag=null;schedule()});canvas.addEventListener('contextmenu',e=>{e.preventDefault();let p=point(e);change(locationAt(p.x,p.y),-1,world(p.x,p.y))});
+canvas.addEventListener('pointerup',e=>{if(!drag||drag.id!==e.pointerId)return;const d=drag,p=point(e),at=world(p.x,p.y);drag=null;if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);if(d.kind==='pan'){schedule();return}if(d.kind==='cluster'){if(!d.moving){if(clusterInspect===d.group)expandCluster(d.group);else inspectCluster(d.group)}schedule();return}if(d.kind==='move'&&d.moving){moveSource=-1;transfer(d.source,locationAt(p.x,p.y),at)}else if(!d.moving)clickAt(d.source,d.shift,at);schedule();e.preventDefault()});canvas.addEventListener('pointercancel',()=>{drag=null;schedule()});canvas.addEventListener('contextmenu',e=>{e.preventDefault();let p=point(e);change(locationAt(p.x,p.y),-1,world(p.x,p.y))});
 canvas.addEventListener('wheel',e=>{e.preventDefault();let p=point(e),factor=Math.exp(-e.deltaY*.001);let zz=Math.max(2,Math.min(72,zoom*factor)),wx=(p.x-ox)/zoom,wy=(p.y-oy)/zoom;zoom=zz;ox=p.x-wx*zoom;oy=p.y-wy*zoom;schedule()},{passive:false});
 document.getElementById('zoomIn').onclick=()=>{zoom=Math.min(72,zoom*1.5);schedule()};document.getElementById('zoomOut').onclick=()=>{zoom=Math.max(2,zoom/1.5);schedule()};document.getElementById('fit').onclick=fit;document.getElementById('move').onclick=()=>{moveMode=!moveMode;moveSource=-1;let b=document.getElementById('move');b.textContent='Move: '+(moveMode?'On':'Off');b.classList.toggle('active',moveMode);schedule()};document.getElementById('pan').onclick=()=>{panMode=!panMode;let b=document.getElementById('pan');b.textContent='Pan: '+(panMode?'On':'Off');b.classList.toggle('active',panMode)};
 function nearest(q,r){return index.get(key(q,r))??-1}function set(q,r,n){let i=nearest(q,r);if(i>=0)counts[i]=Math.min(9,n)}
@@ -234,8 +365,8 @@ function simulateCoordinate(){
  return {...result,points,config:{...config,mode:'coordinate'},isolatedSingles:result.isolatedSingles};
 }
 function simulate(){return detectionMode==='flag'?simulateFlag():simulateCoordinate()}
-function report(){let f=forecast;renderRuleMetrics(f);document.getElementById('kept').textContent=f.kept.toLocaleString();document.getElementById('removed').textContent=f.deleted.toLocaleString();document.getElementById('percent').textContent=`${f.total?(100*f.kept/f.total).toFixed(1):'100.0'}% kept · ${f.deleted} proposed deletions`;document.getElementById('status').textContent=f.remainingViolations?'Density limits remain unmet; review thresholds or rerun.':'Preview complete — all density limits satisfied';document.getElementById('report').textContent=`Initial violating windows: ${f.initialViolations}\nRemaining violations: ${f.remainingViolations}\nPer-radius observed maxima: ${f.maxObservedByRule.join(', ')}\nPer-radius limits: ${f.config.rules.map(r=>r.cap).join(', ')}\nPer-radius violating windows before: ${f.initialWindowsByRule.join(', ')}\nPer-radius violating windows after: ${f.remainingWindowsByRule.join(', ')}\nDungeon locations affected: ${f.affected}\nDungeon-bearing locations emptied: ${f.locationsEmptied}\nInitially isolated single dungeons: ${f.isolatedSingles}\nIsolated singles proposed removed: ${f.isolatedSinglesRemoved}\nNearby coordinate singles in 2–3 groups: ${f.nearbyPairsTriples??0}\nNearby protected singles removed: ${f.nearbyPairsTriplesReduced??0}\nOriginal pairs/triples reduced: ${f.originalPairsTriplesReduced}\nOriginal pairs/triples emptied: ${f.originalPairsTriplesEmptied}\nDungeons removed: ${f.deleted}\nMode: ${f.config.mode}\nSelection: above-cap stacks, then singles, then pairs/triples as needed\nDeterministic tie-break: stable location index`;document.getElementById('json').disabled=false;document.getElementById('csv').disabled=false;document.getElementById('apply').disabled=!f.deleted;selectedDetails();schedule()}
-document.getElementById('simulate').onclick=()=>{document.getElementById('apply').disabled=true;document.getElementById('status').textContent='Computing forecast…';setTimeout(()=>{forecast=simulate();report()},20)};document.getElementById('hide').onclick=invalidate;
+function report(){let f=forecast;renderRuleMetrics(f);document.getElementById('kept').textContent=f.kept.toLocaleString();document.getElementById('removed').textContent=f.deleted.toLocaleString();document.getElementById('percent').textContent=`${f.total?(100*f.kept/f.total).toFixed(1):'100.0'}% kept · ${f.deleted} proposed deletions`;document.getElementById('status').textContent=f.remainingViolations?'Density limits remain unmet; review thresholds or rerun.':'Preview complete — all density limits satisfied';document.getElementById('report').textContent=`Initial violating windows: ${f.initialViolations}\nRemaining violations: ${f.remainingViolations}\nPer-radius observed maxima: ${f.maxObservedByRule.join(', ')}\nPer-radius limits: ${f.config.rules.map(r=>r.cap).join(', ')}\nPer-radius violating windows before: ${f.initialWindowsByRule.join(', ')}\nPer-radius violating windows after: ${f.remainingWindowsByRule.join(', ')}\nDungeon locations affected: ${f.affected}\nDungeon-bearing locations emptied: ${f.locationsEmptied}\nInitially isolated single dungeons: ${f.isolatedSingles}\nIsolated singles proposed removed: ${f.isolatedSinglesRemoved}\nNearby coordinate singles in 2–3 groups: ${f.nearbyPairsTriples??0}\nNearby protected singles removed: ${f.nearbyPairsTriplesReduced??0}\nOriginal pairs preserved intact: ${f.originalPairsPreserved}\nOriginal triples reduced to pairs: ${f.originalTriplesReducedToPairs}\nOriginal triples retained intact: ${f.originalTriplesRetained}\nSurviving exact-location pairs: ${f.survivingDoubleLocations}\nSurviving exact-location triples: ${f.survivingTripleLocations}\nOriginal pairs/triples reduced: ${f.originalPairsTriplesReduced}\nOriginal pairs/triples emptied: ${f.originalPairsTriplesEmptied}\nDungeons removed: ${f.deleted}\nMode: ${f.config.mode}\nSelection: over-cap stacks > 3→2 > overcrowded singles > other singles > 2→1 last\nDeterministic tie-break: stable location index`;document.getElementById('json').disabled=false;document.getElementById('csv').disabled=false;document.getElementById('apply').disabled=!f.deleted;selectedDetails();schedule()}
+document.getElementById('simulate').onclick=()=>{document.getElementById('apply').disabled=true;document.getElementById('status').textContent='Computing forecast…';setTimeout(()=>{forecast=simulate();clusterCache=null;report()},20)};document.getElementById('hide').onclick=invalidate;
 // Apply only the exact current preview; preserve a single pre-apply snapshot for undo.
 document.getElementById('apply').onclick=()=>{const f=forecast;if(!f||f.deleted<=0)return;
   if(!(detectionMode==='flag'?counts.every((n,i)=>n===f.original[i]):freePoints.length===f.original.length&&freePoints.every((p,i)=>p.count===f.original[i]&&p.x===f.points[i].x&&p.y===f.points[i].y))){invalidate();document.getElementById('status').textContent='Map changed; run the dry run again.';return}
@@ -247,7 +378,7 @@ document.getElementById('apply').onclick=()=>{const f=forecast;if(!f||f.deleted<
 };
 document.getElementById('undo').onclick=()=>{if(!undoSnapshot)return;if(undoSnapshot.mode==='flag')counts.set(undoSnapshot.counts);else freePoints=undoSnapshot.points;undoSnapshot=null;document.getElementById('undo').disabled=true;invalidate();document.getElementById('status').textContent='Previous map restored. Run dry run to preview again.';selectedDetails();};
 function download(name,content,type){let b=new Blob([content],{type}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
-document.getElementById('json').onclick=()=>{if(!forecast)return;let f=forecast;download('pke-dungeon-density-report.json',JSON.stringify({model:'PKE Dungeon Density Lab v2',configuration:f.config,summary:{total:f.total,kept:f.kept,removed:f.deleted,initialViolations:f.initialViolations,remainingViolations:f.remainingViolations,affectedFlags:f.affected,isolatedSinglesRemoved:f.isolatedSinglesRemoved,originalPairsTriplesReduced:f.originalPairsTriplesReduced,originalPairsTriplesEmptied:f.originalPairsTriplesEmptied,locationsEmptied:f.locationsEmptied},removals:(f.config.mode==='flag'?coords:f.points).flatMap((c,i)=>f.changes[i]?[{location:i+1,x:c.x,y:c.y,remove:f.changes[i],keep:f.live[i]}]:[])},null,2),'application/json')};document.getElementById('csv').onclick=()=>{if(!forecast)return;let f=forecast,locations=f.config.mode==='flag'?coords:f.points,rows=['location,x,y,initial,removed,kept',...locations.flatMap((c,i)=>f.changes[i]?[`${i+1},${c.x},${c.y},${f.original[i]},${f.changes[i]},${f.live[i]}`]:[])];download('pke-dungeon-removals.csv',rows.join('\n'),'text/csv')};
+document.getElementById('json').onclick=()=>{if(!forecast)return;let f=forecast;download('pke-dungeon-density-report.json',JSON.stringify({model:'PKE Dungeon Density Lab v2',configuration:f.config,summary:{total:f.total,kept:f.kept,removed:f.deleted,initialViolations:f.initialViolations,remainingViolations:f.remainingViolations,affectedFlags:f.affected,isolatedSinglesRemoved:f.isolatedSinglesRemoved,originalPairsTriplesReduced:f.originalPairsTriplesReduced,originalTriplesReducedToPairs:f.originalTriplesReducedToPairs,originalPairsPreserved:f.originalPairsPreserved,survivingDoubleLocations:f.survivingDoubleLocations,survivingTripleLocations:f.survivingTripleLocations,originalPairsTriplesEmptied:f.originalPairsTriplesEmptied,locationsEmptied:f.locationsEmptied},removals:(f.config.mode==='flag'?coords:f.points).flatMap((c,i)=>f.changes[i]?[{location:i+1,x:c.x,y:c.y,remove:f.changes[i],keep:f.live[i]}]:[])},null,2),'application/json')};document.getElementById('csv').onclick=()=>{if(!forecast)return;let f=forecast,locations=f.config.mode==='flag'?coords:f.points,rows=['location,x,y,initial,removed,kept',...locations.flatMap((c,i)=>f.changes[i]?[`${i+1},${c.x},${c.y},${f.original[i]},${f.changes[i]},${f.live[i]}`]:[])];download('pke-dungeon-removals.csv',rows.join('\n'),'text/csv')};
 window.addEventListener('resize',()=>{resize()});resize();fit();seed('cluster');
 })();
 </script></body></html>
